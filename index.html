@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WanderWorld — Explore Everywhere</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#172342;--pink:#ff6f9e;--purple:#8874e8;--blue:#69bce9;--cream:#fffaf5}
+body{font-family:Arial,sans-serif;background:var(--cream);color:var(--navy)}
+header{position:sticky;top:0;z-index:10;background:#fff;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;box-shadow:0 3px 18px #00000012}
+.logo{font-weight:900;font-size:24px;color:var(--purple)}
+nav{display:flex;gap:16px;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--navy);font-size:13px;font-weight:bold}
+nav a:hover{color:var(--pink)}
+.hero{padding:95px 8%;color:white;background:linear-gradient(100deg,#18254deF,#5b4a9bcc),url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600') center/cover}
+.hero small{letter-spacing:4px;color:#ffd3e2;font-weight:bold}
+.hero h1{font-size:clamp(42px,7vw,78px);max-width:800px;margin:20px 0}
+.hero p{font-size:18px;line-height:1.7;max-width:620px}
+button{cursor:pointer}
+.primary{border:0;border-radius:30px;background:var(--pink);color:white;padding:14px 23px;font-weight:bold;margin-top:24px}
+section{padding:65px 6%}
+.heading{text-align:center;margin-bottom:32px}
+.heading small{color:var(--pink);letter-spacing:3px;font-weight:bold}
+.heading h2{font-size:34px;margin:10px}
+.heading p{color:#748097;line-height:1.6}
+.map-shell{background:#e8f3ff;border-radius:25px;padding:15px;box-shadow:0 8px 30px #0000000d}
+.map-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px}
+.map-tools input,.search{padding:13px 17px;border:1px solid #dce2ed;border-radius:25px;font-size:15px;flex:1;min-width:180px}
+.map-tools button{padding:11px 16px;border:0;border-radius:20px;background:white;color:var(--navy);font-weight:bold}
+#worldmap{width:100%;height:auto;display:block;min-height:280px;background:linear-gradient(145deg,#c9eafa,#dce9ff);border-radius:18px;overflow:hidden}
+.country-shape{fill:#8bc9b5;stroke:#fff;stroke-width:.55;cursor:pointer;transition:fill .15s}
+.country-shape:hover{fill:#ff8bb0}
+.country-shape.selected{fill:#8874e8}
+.map-help{text-align:center;color:#64758e;padding:12px;font-size:13px}
+.country-info{background:white;border-radius:22px;padding:24px;margin-top:18px;display:none;box-shadow:0 5px 20px #0000000b}
+.country-info.show{display:block}
+.country-info h3{font-size:27px;margin-bottom:10px}
+.country-info p{color:#65728a;line-height:1.7}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px;margin-top:18px}
+.info-box{background:#f4f1ff;padding:15px;border-radius:15px}
+.info-box strong{display:block;margin-bottom:8px;color:#715ac9}
+.info-box p{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}
+.card{background:white;border-radius:19px;overflow:hidden;box-shadow:0 5px 22px #17234210;transition:.2s}
+.card:hover{transform:translateY(-5px)}
+.card img{width:100%;height:165px;object-fit:cover}
+.card-content{padding:17px}
+.card h3{margin-bottom:8px}
+.card p{font-size:14px;line-height:1.6;color:#718096}
+.card button{border:0;border-radius:20px;padding:10px 15px;margin-top:13px;background:#eeeaff;color:#6854bb;font-weight:bold}
+.search{display:block;max-width:500px;margin:0 auto 25px}
+.clock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.clock{background:white;border-radius:18px;padding:20px;text-align:center;box-shadow:0 4px 20px #0000000a}
+.clock .flag{font-size:26px}
+.clock h3{margin:8px}
+.clock strong{font-size:27px;color:var(--purple);display:block;margin:9px}
+.clock small{color:#758097}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.gallery img{width:100%;height:220px;object-fit:cover;border-radius:17px}
+footer{background:#202a47;color:white;text-align:center;padding:40px 8%;line-height:2}
+footer b{color:#ff91b0}
+.status{font-size:13px;color:#63758e;padding:8px}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}nav{gap:12px}.hero{padding:65px 7%}section{padding:48px 5%}.heading h2{font-size:28px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✈ WanderWorld</div>
+ <nav>
+  <a href="#home">Home</a><a href="#map-section">World Map</a>
+  <a href="#countries">Countries</a><a href="#clocks">World Clock</a>
+  <a href="#food">Food</a><a href="#gallery">Gallery</a>
+ </nav>
+</header>
+
+<div class="hero" id="home">
+ <small>ONE PLANET · ENDLESS ADVENTURES</small>
+ <h1>The world is waiting for you.</h1>
+ <p>Explore countries, discover hidden places, learn about cultures, taste traditional food, and see what time it is around the world.</p>
+ <button class="primary" onclick="document.getElementById('map-section').scrollIntoView({behavior:'smooth'})">Explore the world →</button>
+</div>
+
+<section id="map-section">
+ <div class="heading">
+  <small>YOUR WORLD EXPLORER</small>
+  <h2>🌍 Explore the World Map</h2>
+  <p>Click any country to discover it. Zoom in, zoom out, and move around the map!</p>
+ </div>
+ <div class="map-shell">
+  <div class="map-tools">
+   <input id="mapSearch" placeholder="🔎 Search a country..." list="countryNames">
+   <datalist id="countryNames"></datalist>
+   <button onclick="searchCountry()">Find country</button>
+   <button onclick="resetMap()">Reset map</button>
+  </div>
+  <svg id="worldmap" viewBox="0 0 960 500" role="img" aria-label="Interactive world map"></svg>
+  <div class="map-help">🖱️ Click a country to explore · Scroll to zoom · Drag to move</div>
+  <div class="status" id="mapStatus">Loading the world map...</div>
+ </div>
+ <div class="country-info" id="countryInfo"></div>
+</section>
+
+<section id="countries">
+ <div class="heading">
+  <small>EXPLORE EVERYWHERE</small>
+  <h2>✈ Featured Destinations</h2>
+  <p>Some amazing places to add to your travel dreams.</p>
+ </div>
+ <input class="search" id="countrySearch" placeholder="🔎 Search featured destinations..." oninput="filterCards()">
+ <div class="grid" id="countryCards"></div>
+</section>
+
+<section id="clocks" style="background:#f0edff">
+ <div class="heading">
+  <small>IT'S ALWAYS SOMEWHERE</small>
+  <h2>🕒 World Clock</h2>
+  <p>Live local times in cities around the world.</p>
+ </div>
+ <input class="search" id="clockSearch" placeholder="🔎 Find a city..." oninput="filterClocks()">
+ <div class="clock-grid" id="clockGrid"></div>
+</section>
+
+<section id="food">
+ <div class="heading">
+  <small>FLAVORS AROUND THE WORLD</small>
+  <h2>🍜 Taste the World</h2>
+  <p>Discover traditional dishes from different countries.</p>
+ </div>
+ <div class="grid" id="foodGrid"></div>
+</section>
+
+<section id="gallery" style="background:#fff0f5">
+ <div class="heading">
+  <small>TRAVEL INSPIRATION</small>
+  <h2>📸 Beautiful Places</h2>
+  <p>A collection of destinations worth discovering.</p>
+ </div>
+ <div class="gallery">
+  <img src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=700" alt="Paris">
+  <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=700" alt="Japan">
+  <img src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?w=700" alt="Italy">
+  <img src="https://images.unsplash.com/photo-1539768942893-daf53e448371?w=700" alt="Egypt">
+  <img src="https://images.unsplash.com/photo-1483729558449-99ef09a8c325?w=700" alt="Brazil">
+  <img src="https://images.unsplash.com/photo-1539020140153-e479b8c22e70?w=700" alt="Algeria">
+ </div>
+</section>
+
+<footer>
+ <h2>✈ WanderWorld</h2>
+ <p>Explore more. Discover more. Dream bigger.</p>
+ <p>Made with <b>♥</b> for curious travelers.</p>
+</footer>
+
+<script>
+const places={
+"Algeria":{flag:"🇩🇿",capital:"Algiers",timezone:"Africa/Algiers",region:"North Africa",description:"The largest country in Africa, known for the Sahara Desert, Mediterranean coast, ancient history, and Amazigh and Arab heritage.",cities:"Algiers, Oran, Constantine, Tlemcen, Ghardaia, Tamanrasset",landmarks:"Casbah of Algiers, Constantine bridges, Tassili n'Ajjer, Sahara Desert",food:"Couscous, rechta, chakhchoukha, mahjouba, makroud, chorba",culture:"Amazigh and Arab traditions, rai music, traditional clothing, crafts, and hospitality."},
+"Japan":{flag:"🇯🇵",capital:"Tokyo",timezone:"Asia/Tokyo",region:"East Asia",description:"An island country famous for technology, temples, anime, beautiful nature, and traditions.",cities:"Tokyo, Kyoto, Osaka, Nara, Hiroshima",landmarks:"Mount Fuji, Fushimi Inari, Tokyo Tower, Arashiyama",food:"Sushi, ramen, tempura, takoyaki, mochi",culture:"Tea ceremonies, festivals, calligraphy, traditional arts, and anime."},
+"Italy":{flag:"🇮🇹",capital:"Rome",timezone:"Europe/Rome",region:"Southern Europe",description:"A country known for ancient Roman history, art, fashion, architecture, and delicious food.",cities:"Rome, Venice, Florence, Milan, Naples",landmarks:"Colosseum, Venice canals, Trevi Fountain, Leaning Tower of Pisa",food:"Pizza, pasta, lasagna, risotto, tiramisu",culture:"Art, architecture, music, fashion, family traditions, and festivals."},
+"France":{flag:"🇫🇷",capital:"Paris",timezone:"Europe/Paris",region:"Western Europe",description:"Famous for museums, fashion, architecture, beautiful countryside, and food.",cities:"Paris, Nice, Lyon, Marseille, Bordeaux",landmarks:"Eiffel Tower, Louvre, Versailles, Mont Saint-Michel",food:"Croissants, crêpes, baguettes, ratatouille, macarons",culture:"Art, literature, fashion, cinema, and cuisine."},
+"Egypt":{flag:"🇪🇬",capital:"Cairo",timezone:"Africa/Cairo",region:"North Africa",description:"Home to an ancient civilization, the Nile River, historic temples, and the pyramids.",cities:"Cairo, Alexandria, Luxor, Aswan, Giza",landmarks:"Pyramids of Giza, Great Sphinx, Valley of the Kings, Abu Simbel",food:"Koshari, ful medames, taameya, molokhia, kunafa",culture:"Ancient history, Arabic music, traditional crafts, and storytelling."},
+"Brazil":{flag:"🇧🇷",capital:"Brasília",timezone:"America/Sao_Paulo",region:"South America",description:"The largest country in South America, known for the Amazon rainforest, beaches, music, and football.",cities:"Rio de Janeiro, São Paulo, Salvador, Brasília, Manaus",landmarks:"Christ the Redeemer, Iguazu Falls, Copacabana Beach, Amazon Rainforest",food:"Feijoada, pão de queijo, brigadeiro, açaí, moqueca",culture:"Samba, Carnival, football, and regional traditions."},
+"United States":{flag:"🇺🇸",capital:"Washington, D.C.",timezone:"America/New_York",region:"North America",description:"A large country with famous cities, national parks, diverse cultures, and many landscapes.",cities:"New York, Los Angeles, Chicago, Atlanta, Miami",landmarks:"Grand Canyon, Statue of Liberty, Yellowstone, Golden Gate Bridge",food:"Hamburgers, barbecue, apple pie, regional seafood",culture:"Music, film, sports, art, and traditions from many communities."},
+"United Kingdom":{flag:"🇬🇧",capital:"London",timezone:"Europe/London",region:"Europe",description:"Known for historic castles, royal landmarks, literature, music, and lively cities.",cities:"London, Edinburgh, Manchester, Liverpool, Cardiff",landmarks:"Big Ben, Tower Bridge, Edinburgh Castle, Stonehenge",food:"Fish and chips, Sunday roast, shepherd's pie, scones",culture:"Literature, theatre, music, history, and football."},
+"Canada":{flag:"🇨🇦",capital:"Ottawa",timezone:"America/Toronto",region:"North America",description:"Famous for huge forests, lakes, mountains, welcoming cities, and winter landscapes.",cities:"Toronto, Vancouver, Montreal, Ottawa, Calgary",landmarks:"Niagara Falls, Banff National Park, CN Tower, Old Quebec",food:"Poutine, butter tarts, Nanaimo bars, tourtière",culture:"Multicultural communities, hockey, festivals, and outdoor activities."},
+"South Korea":{flag:"🇰🇷",capital:"Seoul",timezone:"Asia/Seoul",region:"East Asia",description:"Known for K-pop, technology, historic palaces, fashion, and food.",cities:"Seoul, Busan, Incheon, Jeju, Daegu",landmarks:"Gyeongbokgung Palace, N Seoul Tower, Jeju Island",food:"Kimchi, bibimbap, tteokbokki, bulgogi",culture:"K-pop, traditional hanbok, festivals, cinema, and food."},
+"India":{flag:"🇮🇳",capital:"New Delhi",timezone:"Asia/Kolkata",region:"South Asia",description:"A country with many languages, traditions, landscapes, historic sites, and cuisines.",cities:"New Delhi, Mumbai, Jaipur, Kolkata, Bengaluru",landmarks:"Taj Mahal, Jaipur forts, Varanasi ghats, Kerala backwaters",food:"Biryani, dosa, samosa, butter chicken, gulab jamun",culture:"Classical dance, colorful festivals, music, crafts, and many traditions."},
+"Spain":{flag:"🇪🇸",capital:"Madrid",timezone:"Europe/Madrid",region:"Southern Europe",description:"Famous for sunny coastlines, historic architecture, art, football, and lively festivals.",cities:"Madrid, Barcelona, Seville, Valencia, Granada",landmarks:"Sagrada Família, Alhambra, Park Güell, Plaza Mayor",food:"Paella, tapas, tortilla española, churros",culture:"Flamenco, festivals, art, architecture, and football."},
+"China":{flag:"🇨🇳",capital:"Beijing",timezone:"Asia/Shanghai",region:"East Asia",description:"A country with ancient history, modern megacities, mountains, and many regional cuisines.",cities:"Beijing, Shanghai, Xi'an, Chengdu, Guangzhou",landmarks:"Great Wall, Forbidden City, Terracotta Army, Zhangjiajie",food:"Dumplings, Peking duck, noodles, hot pot",culture:"Calligraphy, festivals, traditional arts, and regional customs."},
+"Australia":{flag:"🇦🇺",capital:"Canberra",timezone:"Australia/Sydney",region:"Oceania",description:"Known for unique wildlife, beaches, coral reefs, and beautiful outdoor landscapes.",cities:"Sydney, Melbourne, Brisbane, Perth, Canberra",landmarks:"Sydney Opera House, Great Barrier Reef, Uluru",food:"Meat pies, pavlova, lamingtons, barbecue",culture:"Indigenous heritage, outdoor life, sport, and arts."},
+"Morocco":{flag:"🇲🇦",capital:"Rabat",timezone:"Africa/Casablanca",region:"North Africa",description:"Known for colorful markets, mountain villages, desert landscapes, and rich Amazigh and Arab heritage.",cities:"Marrakech, Casablanca, Fes, Rabat, Tangier",landmarks:"Jemaa el-Fnaa, Ait Benhaddou, Chefchaouen, Atlas Mountains",food:"Tagine, couscous, pastilla, harira, msemen",culture:"Amazigh traditions, crafts, music, architecture, and hospitality."},
+"Turkey":{flag:"🇹🇷",capital:"Ankara",timezone:"Europe/Istanbul",region:"Europe and Asia",description:"A country connecting Europe and Asia, with historic cities, coastlines, and remarkable architecture.",cities:"Istanbul, Ankara, Izmir, Antalya, Bursa",landmarks:"Hagia Sophia, Cappadocia, Ephesus, Pamukkale",food:"Kebab, pide, baklava, menemen, börek",culture:"Turkish music, hospitality, crafts, and historic traditions."},
+"Mexico":{flag:"🇲🇽",capital:"Mexico City",timezone:"America/Mexico_City",region:"North America",description:"Known for ancient civilizations, colorful towns, beaches, and a rich food culture.",cities:"Mexico City, Cancún, Oaxaca, Guadalajara, Mérida",landmarks:"Chichén Itzá, Teotihuacán, Copper Canyon",food:"Tacos, tamales, mole, pozole, enchiladas",culture:"Music, art, festivals, ancient heritage, and regional traditions."},
+"Greece":{flag:"🇬🇷",capital:"Athens",timezone:"Europe/Athens",region:"Southern Europe",description:"Famous for ancient history, islands, blue seas, and Mediterranean food.",cities:"Athens, Thessaloniki, Heraklion, Rhodes",landmarks:"Acropolis, Santorini, Meteora, Delphi",food:"Moussaka, souvlaki, Greek salad, baklava",culture:"Ancient philosophy, music, dance, festivals, and island traditions."},
+"Thailand":{flag:"🇹🇭",capital:"Bangkok",timezone:"Asia/Bangkok",region:"Southeast Asia",description:"Known for tropical islands, temples, bustling markets, and flavorful cuisine.",cities:"Bangkok, Chiang Mai, Phuket, Pattaya",landmarks:"Grand Palace, Phi Phi Islands, Wat Arun",food:"Pad Thai, green curry, mango sticky rice, tom yum",culture:"Buddhist temples, festivals, crafts, and traditional dance."},
+"Saudi Arabia":{flag:"🇸🇦",capital:"Riyadh",timezone:"Asia/Riyadh",region:"Middle East",description:"A country with vast deserts, historic sites, modern cities, and important cultural heritage.",cities:"Riyadh, Jeddah, Mecca, Medina, AlUla",landmarks:"AlUla, Edge of the World, historic Jeddah",food:"Kabsa, jareesh, mutabbaq, dates",culture:"Arabic traditions, poetry, hospitality, and historic architecture."}
+};
+
+const extra={
+"Argentina":["Buenos Aires","Mendoza","Iguazu Falls","Patagonia","Asado"],
+"Portugal":["Lisbon","Porto","Sintra","Algarve","Pastel de nata"],
+"Germany":["Berlin","Munich","Hamburg","Brandenburg Gate","Pretzels"],
+"Switzerland":["Zurich","Geneva","Lucerne","Swiss Alps","Fondue"],
+"Indonesia":["Jakarta","Bali","Yogyakarta","Borobudur","Nasi goreng"],
+"Vietnam":["Hanoi","Ho Chi Minh City","Hoi An","Ha Long Bay","Pho"],
+"New Zealand":["Auckland","Wellington","Queenstown","Milford Sound","Hāngī"],
+"South Africa":["Cape Town","Johannesburg","Durban","Table Mountain","Bobotie"],
+"Pakistan":["Islamabad","Lahore","Karachi","Hunza Valley","Biryani"],
+"Indonesia":["Jakarta","Bali","Yogyakarta","Borobudur","Nasi goreng"],
+"Norway":["Oslo","Bergen","Tromsø","Fjords","Fårikål"]
+};
+
+function countryContent(name,flag,capital,region,description,cities,landmarks,food,culture){
+ return `<h3>${flag} ${name}</h3><p><b>Capital:</b> ${capital} · <b>Region:</b> ${region}</p><p>${description}</p>
+ <div class="info-grid">
+ <div class="info-box"><strong>🏙️ Cities</strong><p>${cities}</p></div>
+ <div class="info-box"><strong>📍 Famous places</strong><p>${landmarks}</p></div>
+ <div class="info-box"><strong>🍜 Traditional food</strong><p>${food}</p></div>
+ <div class="info-box"><strong>🎭 Culture</strong><p>${culture}</p></div>
+ </div>`;
+}
+
+function showCountry(name){
+ let c=places[name];
+ const box=document.getElementById("countryInfo");
+ if(c){
+  box.innerHTML=countryContent(name,c.flag,c.capital,c.region,c.description,c.cities,c.landmarks,c.food,c.culture);
+ }else{
+  const e=extra[name];
+  box.innerHTML=countryContent(name,"🌎", "Explore the capital", "World",name+" is a country waiting to be explored. Discover its landscapes, history, and local traditions.",e?e[0]+", "+e[1]:"Explore its cities and regions",e?e[2]+", "+e[3]:"Discover famous landmarks",e?e[4]:"Discover local specialties","Explore its local culture, history, and traditions.");
+ }
+ box.classList.add("show");
+ box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+let mapFeatures=[],mapReady=false,zoomBehavior,svg,worldLayer;
+const svgNode=document.getElementById("worldmap");
+const projection=d3.geoNaturalEarth1().fitSize([960,500],{type:"Sphere"});
+const path=d3.geoPath(projection);
+
+function loadMap(){
+ svg=d3.select("#worldmap");
+ worldLayer=svg.append("g");
+ zoomBehavior=d3.zoom().scaleExtent([1,9]).on("zoom",e=>worldLayer.attr("transform",e.transform));
+ svg.call(zoomBehavior);
+ fetch("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson")
+ .then(r=>{if(!r.ok)throw Error("Map file unavailable");return r.json()})
+ .then(data=>{
+  mapFeatures=data.features;
+  worldLayer.selectAll("path").data(mapFeatures).join("path")
+  .attr("class","country-shape")
+  .attr("d",path)
+  .attr("data-name",d=>d.properties.ADMIN||d.properties.name||"")
+  .on("click",(event,d)=>{
+   const name=d.properties.ADMIN||d.properties.name;
+   document.querySelectorAll(".country-shape").classList?.remove("selected");
+   worldLayer.selectAll("path").classed("selected",false);
+   d3.select(event.currentTarget).classed("selected",true);
+   selectMapCountry(name);
+  })
+  .append("title").text(d=>d.properties.ADMIN||d.properties.name);
+  mapReady=true;
+  document.getElementById("mapStatus").textContent="The world map is ready! Click any country to explore it.";
+  document.getElementById("countryNames").innerHTML=mapFeatures.map(d=>`<option value="${d.properties.ADMIN||d.properties.name}">`).join("");
+ })
+ .catch(()=>{
+  document.getElementById("mapStatus").textContent="The map data could not load. Check your internet connection and refresh the page.";
+ });
+}
+function selectMapCountry(name){
+ document.getElementById("mapSearch").value=name;
+ showCountry(name);
+}
+function searchCountry(){
+ const q=document.getElementById("mapSearch").value.trim().toLowerCase();
+ const feature=mapFeatures.find(d=>(d.properties.ADMIN||d.properties.name||"").toLowerCase()===q);
+ if(!feature){document.getElementById("mapStatus").textContent="Country not found. Try its full English name.";return}
+ worldLayer.selectAll("path").classed("selected",d=>d===feature);
+ const name=feature.properties.ADMIN||feature.properties.name;
+ selectMapCountry(name);
+}
+function resetMap(){
+ if(svg&&zoomBehavior)svg.transition().duration(500).call(zoomBehavior.transform,d3.zoomIdentity);
+ worldLayer.selectAll("path").classed("selected",false);
+ document.getElementById("mapSearch").value="";
+ document.getElementById("countryInfo").classList.remove("show");
+}
+loadMap();
+
+const featured=["Algeria","Japan","Italy","France","Egypt","Brazil","United States","United Kingdom","Canada","South Korea","India","Spain","China","Australia","Morocco","Turkey","Mexico","Greece","Thailand","Saudi Arabia"];
+const photos={
+"Algeria":"photo-1539020140153-e479b8c22e70",
+"Japan":"photo-1493976040374-85c8e12f0c0e",
+"Italy":"photo-1516483638261-f4dbaf036963",
+"France":"photo-1502602898657-3e91760cbb34",
+"Egypt":"photo-1539768942893-daf53e448371",
+"Brazil":"photo-1483729558449-99ef09a8c325",
+"United States":"photo-1500530855697-b586d89ba3b3",
+"United Kingdom":"photo-1513635269975-59663e0ac1ad",
+"Canada":"photo-1517935706615-2717063c2225",
+"South Korea":"photo-1538485399081-7191377e8241",
+"India":"photo-1524492412937-b28074a5d7da",
+"Spain":"photo-1539037116277-4db20889f2d4",
+"China":"photo-1508804185872-d7badad00f7d",
+"Australia":"photo-1506973035872-a4ec16b8e8d9",
+"Morocco":"photo-1539020140153-e479b8c22e70",
+"Turkey":"photo-1524231757912-21f4fe3a7200",
+"Mexico":"photo-1518638150340-f706e86654de",
+"Greece":"photo-1533105079780-92b9be482077",
+"Thailand":"photo-1528181304800-259b08848526",
+"Saudi Arabia":"photo-1518684079-3c830dcef090"
+};
+function drawCards(list){
+ document.getElementById("countryCards").innerHTML=list.map(name=>{
+ const c=places[name]||{};
+ const photo=photos[name]||"photo-1464822759023-fed622ff2c3b";
+ return `<article class="card"><img src="https://images.unsplash.com/${photo}?w=650" alt="${name}"><div class="card-content"><h3>${c.flag||"🌎"} ${name}</h3><p>${c.region||"Explore the world"}</p><button onclick="showCountry('${name}')">Discover →</button></div></article>`;
+ }).join("");
+}
+function filterCards(){
+ const q=document.getElementById("countrySearch").value.toLowerCase();
+ drawCards(featured.filter(n=>n.toLowerCase().includes(q)));
+}
+drawCards(featured);
+
+const clockCities=[
+["🇩🇿","Algiers","Africa/Algiers"],["🇺🇸","New York","America/New_York"],["🇺🇸","Los Angeles","America/Los_Angeles"],["🇺🇸","Atlanta","America/New_York"],["🇫🇷","Paris","Europe/Paris"],["🇬🇧","London","Europe/London"],["🇮🇹","Rome","Europe/Rome"],["🇪🇸","Madrid","Europe/Madrid"],["🇯🇵","Tokyo","Asia/Tokyo"],["🇰🇷","Seoul","Asia/Seoul"],["🇨🇳","Beijing","Asia/Shanghai"],["🇮🇳","New Delhi","Asia/Kolkata"],["🇦🇪","Dubai","Asia/Dubai"],["🇸🇦","Riyadh","Asia/Riyadh"],["🇪🇬","Cairo","Africa/Cairo"],["🇲🇦","Casablanca","Africa/Casablanca"],["🇧🇷","Rio de Janeiro","America/Sao_Paulo"],["🇨🇦","Toronto","America/Toronto"],["🇦🇺","Sydney","Australia/Sydney"],["🇹🇭","Bangkok","Asia/Bangkok"],["🇹🇷","Istanbul","Europe/Istanbul"],["🇲🇽","Mexico City","America/Mexico_City"],["🇸🇬","Singapore","Asia/Singapore"],["🇳🇿","Auckland","Pacific/Auckland"],["🇿🇦","Johannesburg","Africa/Johannesburg"],["🇨🇭","Zurich","Europe/Zurich"],["🇵🇹","Lisbon","Europe/Lisbon"],["🇦🇷","Buenos Aires","America/Argentina/Buenos_Aires"],["🇮🇩","Jakarta","Asia/Jakarta"],["🇵🇰","Karachi","Asia/Karachi"]
+];
+let visibleClocks=clockCities;
+function drawClocks(){
+ document.getElementById("clockGrid").innerHTML=visibleClocks.map(c=>`
+ <div class="clock"><div class="flag">${c[0]}</div><h3>${c[1]}</h3>
+ <strong>${new Intl.DateTimeFormat("en-US",{timeZone:c[2],hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}).format(new Date())}</strong>
+ <small>${new Intl.DateTimeFormat("en-US",{timeZone:c[2],weekday:"long",month:"short",day:"numeric"}).format(new Date())}</small></div>`).join("");
+}
+function filterClocks(){
+ const q=document.getElementById("clockSearch").value.toLowerCase();
+ visibleClocks=clockCities.filter(c=>c[1].toLowerCase().includes(q));
+ drawClocks();
+}
+drawClocks();
+setInterval(drawClocks,1000);
+
+const foods=[
+["🇩🇿","Couscous","Algeria","Steamed semolina served with vegetables and sauce.","photo-1512621776951-a57141f2eefd"],
+["🇩🇿","Rechta","Algeria","Traditional fine noodles with a flavorful white sauce.","photo-1555126634-323283e090fa"],
+["🇩🇿","Chakhchoukha","Algeria","A traditional dish made with torn flatbread and rich sauce.","photo-1547592180-85f173990554"],
+["🇯🇵","Sushi","Japan","Rice paired with fish or vegetables.","photo-1579871494447-9811cf80d66c"],
+["🇯🇵","Ramen","Japan","Noodles served in a flavorful broth.","photo-1569718212165-3a8278d5f624"],
+["🇮🇹","Pizza","Italy","Baked dough with sauce and toppings.","photo-1513104890138-7c749659a591"],
+["🇮🇹","Pasta","Italy","A classic Italian dish with many shapes and sauces.","photo-1551183053-bf91a1d81141"],
+["🇫🇷","Croissant","France","A buttery, flaky pastry.","photo-1555507036-ab1f4038808a"],
+["🇪🇬","Koshari","Egypt","Rice, pasta, lentils, and tomato sauce.","photo-1547592180-85f173990554"],
+["🇧🇷","Pão de queijo","Brazil","Small, chewy cheese breads.","photo-1608198093002-ad4e005484a0"],
+["🇲🇦","Tagine","Morocco","A slow-cooked stew named after its cooking pot.","photo-1547592180-85f173990554"],
+["🇰🇷","Bibimbap","South Korea","Rice topped with vegetables and other ingredients.","photo-1490645935967-10de6ba17061"],
+["🇮🇳","Biryani","India","Fragrant spiced rice with vegetables or meat.","photo-1563379091339-03246963d96c"],
+["🇲🇽","Tacos","Mexico","Tortillas filled with a variety of ingredients.","photo-1551504734-5ee1c4a1479b"],
+["🇹🇷","Baklava","Turkey","Layers of pastry with nuts and syrup.","photo-1519676867240-f03562e64548"],
+["🇹🇭","Pad Thai","Thailand","Stir-fried rice noodles with a sweet and savory sauce.","photo-1559314809-0d155014e29e"]
+];
+document.getElementById("foodGrid").innerHTML=foods.map(f=>`
+ <article class="card"><img src="https://images.unsplash.com/${f[4]}?w=650" alt="${f[1]}"><div class="card-content"><h3>${f[0]} ${f[1]}</h3><p><b>${f[2]}</b> · ${f[3]}</p></div></article>`).join("");
+</script>
+</body>
+</html>
+
+
+
+
+
